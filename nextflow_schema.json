@@ -228,7 +228,6 @@
                 },
                 "eddy_extra_args": {
                     "type": "string",
-                    "default": "",
                     "description": "Extra arguments to pass directly to the Eddy command.",
                     "help_text": "Arbitrary flags passed verbatim to eddy_cpu/eddy_cuda, e.g. '--b_range=25'."
                 },

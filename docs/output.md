@@ -142,6 +142,7 @@ With `--run_hoc true`:
 Enabled by `--run_merge_all_stats`.
 
 Produces a single TSV merging all available data across WM, GM, and CSF region types. For each region type:
+
 - If metrics are enabled (with or without volumes): the collected stats TSV is used — this already includes volume columns when volumes are also enabled.
 - If only volumes are enabled: the volume CSV is normalised (`bundle`/`region` → `roi`, `region_type` added) and included.
 

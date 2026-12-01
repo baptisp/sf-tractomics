@@ -17,6 +17,8 @@ repos:
               modules/nf-neuro/.*|
               subworkflows/nf-core/.*|
               subworkflows/nf-neuro/.*|
+              docs/nf-neuro-patches/.*\.diff$|
+              modules/local/.*/tests/data/.*|
               .*\.snap$
           )$
       - id: end-of-file-fixer
@@ -27,5 +29,7 @@ repos:
               modules/nf-neuro/.*|
               subworkflows/nf-core/.*|
               subworkflows/nf-neuro/.*|
+              docs/nf-neuro-patches/.*\.diff$|
+              modules/local/.*/tests/data/.*|
               .*\.snap$
           )$

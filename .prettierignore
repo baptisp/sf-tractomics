@@ -16,3 +16,6 @@ modules/nf-core/
 modules/nf-neuro/
 subworkflows/nf-core/
 subworkflows/nf-neuro/
+modules/local/*/*/tests/data/
+tests/known_answer/
+tests/volumes_integrity/

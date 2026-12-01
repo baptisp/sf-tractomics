@@ -28,23 +28,23 @@ in a `-c` config file (`params { ... }`); every step sees the final value. The e
 
 Two master switches enable all region types at once:
 
-| Parameter | Effect |
-|---|---|
+| Parameter           | Effect                                                     |
+| ------------------- | ---------------------------------------------------------- |
 | `--run_roi_metrics` | Extract FA/MD/RD/AD/AFD for all region types (WM, GM, CSF) |
-| `--run_roi_volumes` | Compute voxel count and volume (mm³) for all region types |
+| `--run_roi_volumes` | Compute voxel count and volume (mm³) for all region types  |
 
 ### Per-type switches
 
 Individual region types can be enabled independently. Per-type switches are ignored when the corresponding master switch is `true`.
 
-| Parameter | Default | Region type | Requires |
-|---|---|---|---|
-| `--run_wm_metrics` | false | WM bundle diffusion metrics (IIT Atlas v5.0) | `--run_atlas_roimetrics` |
-| `--run_gm_metrics` | false | GM Desikan region metrics (IIT Atlas v5.0) | `--run_atlas_roimetrics` |
-| `--run_csf_metrics` | false | CSF/ventricle region metrics (FreeSurfer MNI152) | — |
-| `--run_wm_volumes` | false | WM bundle volumes | `--run_atlas_roimetrics` |
-| `--run_gm_volumes` | false | GM Desikan region volumes | `--run_atlas_roimetrics` (only with `--volume_source atlas`) |
-| `--run_csf_volumes` | false | CSF/ventricle volumes | — |
+| Parameter           | Default | Region type                                      | Requires                                                     |
+| ------------------- | ------- | ------------------------------------------------ | ------------------------------------------------------------ |
+| `--run_wm_metrics`  | false   | WM bundle diffusion metrics (IIT Atlas v5.0)     | `--run_atlas_roimetrics`                                     |
+| `--run_gm_metrics`  | false   | GM Desikan region metrics (IIT Atlas v5.0)       | `--run_atlas_roimetrics`                                     |
+| `--run_csf_metrics` | false   | CSF/ventricle region metrics (FreeSurfer MNI152) | —                                                            |
+| `--run_wm_volumes`  | false   | WM bundle volumes                                | `--run_atlas_roimetrics`                                     |
+| `--run_gm_volumes`  | false   | GM Desikan region volumes                        | `--run_atlas_roimetrics` (only with `--volume_source atlas`) |
+| `--run_csf_volumes` | false   | CSF/ventricle volumes                            | —                                                            |
 
 ### WM bundle metrics
 
@@ -120,11 +120,11 @@ Reuses the warped FreeSurfer atlas from the CSF pipeline to extract metrics acro
 
 `--volume_source` chooses where the GM, CSF/ventricle and comparison volumes come from. WM bundle volumes are always atlas-based.
 
-| Value | What is counted | Suitable for atrophy |
-|---|---|---|
+| Value             | What is counted                                                                                                               | Suitable for atrophy                                             |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | `atlas` (default) | Voxels of a template parcellation warped onto the subject B0 (IIT for GM, FreeSurfer `cvs_avg35_inMNI152` for CSF/comparison) | No: the volume is the template region scaled by the registration |
-| `synthseg` | SynthSeg (`--parc --robust`) run on the subject's raw T1, counted in native T1 space. Requires `--freesurfer_license` | Yes |
-| `freesurfer` | The subject's own `aparc+aseg` given as input (samplesheet or BIDS FreeSurfer derivatives), counted in native T1 space | Yes |
+| `synthseg`        | SynthSeg (`--parc --robust`) run on the subject's raw T1, counted in native T1 space. Requires `--freesurfer_license`         | Yes                                                              |
+| `freesurfer`      | The subject's own `aparc+aseg` given as input (samplesheet or BIDS FreeSurfer derivatives), counted in native T1 space        | Yes                                                              |
 
 ```bash
 --run_gm_volumes  true
@@ -179,13 +179,13 @@ params {
 
 Volumes from the subject's own segmentation (`synthseg`, `freesurfer`, longitudinal SAMSEG) carry columns that make bad or non-independent samples visible instead of silently entering the statistics:
 
-| Column | Content |
-|---|---|
-| `qc_score` | Lowest SynthSeg QC score over its structure groups (SynthSeg only) |
-| `qc_flags` | `;`-separated reasons not to trust the sample, empty when none: `qc_low` (QC score below `--volume_qc_threshold`, default 0.65), `icv_missing`, `icv_implausible` (outside 0.9 to 2.3 L), `icv_drift` (ICV off its subject's median by more than `--volume_icv_drift`, default 3%: ICV is constant in adults, so this points to a failed segmentation or a scanner change), `empty:<regions>` (regions with no voxel), `duplicate` |
-| `scanner` | Manufacturer, model and field strength from the T1's BIDS sidecar JSON |
-| `duplicate_of` | The sample whose T1 holds the same voxel data as this one, even when the files differ in header or compression (e.g. a `run-02` exported twice from one acquisition): not an independent measurement |
-| `pipeline_revision` | Git commit (or version) of the code that produced the file, in the global CSVs: never mix files of different revisions |
+| Column              | Content                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `qc_score`          | Lowest SynthSeg QC score over its structure groups (SynthSeg only)                                                                                                                                                                                                                                                                                                                                                                 |
+| `qc_flags`          | `;`-separated reasons not to trust the sample, empty when none: `qc_low` (QC score below `--volume_qc_threshold`, default 0.65), `icv_missing`, `icv_implausible` (outside 0.9 to 2.3 L), `icv_drift` (ICV off its subject's median by more than `--volume_icv_drift`, default 3%: ICV is constant in adults, so this points to a failed segmentation or a scanner change), `empty:<regions>` (regions with no voxel), `duplicate` |
+| `scanner`           | Manufacturer, model and field strength from the T1's BIDS sidecar JSON                                                                                                                                                                                                                                                                                                                                                             |
+| `duplicate_of`      | The sample whose T1 holds the same voxel data as this one, even when the files differ in header or compression (e.g. a `run-02` exported twice from one acquisition): not an independent measurement                                                                                                                                                                                                                               |
+| `pipeline_revision` | Git commit (or version) of the code that produced the file, in the global CSVs: never mix files of different revisions                                                                                                                                                                                                                                                                                                             |
 
 At startup the pipeline also warns when T1s are duplicates and when a subject was scanned on several scanners: a scanner change shifts volumes by itself, so use `scanner` as a covariate.
 

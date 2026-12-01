@@ -26,12 +26,12 @@ used for atrophy, and they are not comparable with the new ones.
 Volumes are counted in the subject's native T1 space from one of three segmentations. The results
 land in the same CSV files as before.
 
-| Setting | Segmentation | Use when |
-|---|---|---|
-| `volume_source = 'synthseg'` | SynthSeg 2.0, each scan alone | Cross-sectional data, or WM and cortex outcomes |
-| `run_longitudinal_volumes = true` | FreeSurfer SAMSEG longitudinal, all sessions of a subject together | Repeated sessions, ventricle, amygdala or ICV outcomes |
-| `volume_source = 'freesurfer'` | Your existing FreeSurfer `aparc+aseg` | FreeSurfer already run outside the pipeline |
-| `volume_source = 'atlas'` (default) | Warped atlas, previous behaviour | Not for atrophy |
+| Setting                             | Segmentation                                                       | Use when                                               |
+| ----------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------ |
+| `volume_source = 'synthseg'`        | SynthSeg 2.0, each scan alone                                      | Cross-sectional data, or WM and cortex outcomes        |
+| `run_longitudinal_volumes = true`   | FreeSurfer SAMSEG longitudinal, all sessions of a subject together | Repeated sessions, ventricle, amygdala or ICV outcomes |
+| `volume_source = 'freesurfer'`      | Your existing FreeSurfer `aparc+aseg`                              | FreeSurfer already run outside the pipeline            |
+| `volume_source = 'atlas'` (default) | Warped atlas, previous behaviour                                   | Not for atrophy                                        |
 
 When the input holds several sessions per subject and `run_longitudinal_volumes` is off, the run
 prints a warning recommending it.
@@ -59,16 +59,16 @@ duplicate check then compared file bytes only, and it now compares voxel data (s
 Values in %, given as SAMSEG longitudinal / SynthSeg cross-sectional. Lower is better.
 "More precise" names a winner only when both tests agree; otherwise it reads "mixed".
 
-| Structure | Repeat median | Repeat worst pair | Follow-up noise | More precise |
-|---|---|---|---|---|
-| Hippocampus | 0.94 / 1.18 | 3.39 / 5.42 | 1.45 / 0.92 | mixed |
-| Lateral ventricles | 0.93 / 0.73 | 4.04 / 0.98 | 2.04 / 2.67 | mixed |
-| Inferior lateral ventricles | 2.91 / 1.91 | 16.43 / 10.78 | 6.63 / 3.19 | SynthSeg |
-| Amygdala | 0.89 / 2.21 | 6.37 / 11.95 | 0.63 / 1.91 | SAMSEG |
-| Thalamus | 0.48 / 1.12 | 0.81 / 2.47 | 0.63 / 0.54 | mixed |
-| Cerebral white matter | 1.42 / 0.14 | 2.50 / 0.58 | 0.71 / 0.21 | SynthSeg |
-| Cerebral cortex | 1.71 / 0.80 | 2.83 / 2.35 | 0.53 / 0.29 | SynthSeg |
-| Intracranial volume | 0.10 / 0.37 | 0.63 / 1.20 | 0.19 / 0.16 | mixed |
+| Structure                   | Repeat median | Repeat worst pair | Follow-up noise | More precise |
+| --------------------------- | ------------- | ----------------- | --------------- | ------------ |
+| Hippocampus                 | 0.94 / 1.18   | 3.39 / 5.42       | 1.45 / 0.92     | mixed        |
+| Lateral ventricles          | 0.93 / 0.73   | 4.04 / 0.98       | 2.04 / 2.67     | mixed        |
+| Inferior lateral ventricles | 2.91 / 1.91   | 16.43 / 10.78     | 6.63 / 3.19     | SynthSeg     |
+| Amygdala                    | 0.89 / 2.21   | 6.37 / 11.95      | 0.63 / 1.91     | SAMSEG       |
+| Thalamus                    | 0.48 / 1.12   | 0.81 / 2.47       | 0.63 / 0.54     | mixed        |
+| Cerebral white matter       | 1.42 / 0.14   | 2.50 / 0.58       | 0.71 / 0.21     | SynthSeg     |
+| Cerebral cortex             | 1.71 / 0.80   | 2.83 / 2.35       | 0.53 / 0.29     | SynthSeg     |
+| Intracranial volume         | 0.10 / 0.37   | 0.63 / 1.20       | 0.19 / 0.16     | mixed        |
 
 Thalamus and intracranial volume favour SAMSEG on repeat scans and are about equal on follow-up.
 
@@ -76,16 +76,16 @@ Thalamus and intracranial volume favour SAMSEG on repeat scans and are about equ
 
 Median % change per year, SAMSEG / SynthSeg.
 
-| Structure | Healthy (n=4) | Impaired (n=4) |
-|---|---|---|
-| Hippocampus | -0.33 / -0.40 | -0.95 / -1.08 |
-| Lateral ventricles | +3.22 / +4.91 | +1.98 / +2.71 |
-| Inferior lateral ventricles | +3.03 / +1.67 | +2.42 / +3.36 |
-| Amygdala | -0.19 / -0.55 | -0.30 / -0.41 |
-| Thalamus | -0.47 / -0.56 | -0.61 / -0.92 |
-| Cerebral white matter | -0.38 / -0.39 | -0.28 / -0.51 |
-| Cerebral cortex | -0.38 / -0.32 | -0.92 / -0.66 |
-| Intracranial volume | -0.02 / -0.10 | -0.09 / -0.22 |
+| Structure                   | Healthy (n=4) | Impaired (n=4) |
+| --------------------------- | ------------- | -------------- |
+| Hippocampus                 | -0.33 / -0.40 | -0.95 / -1.08  |
+| Lateral ventricles          | +3.22 / +4.91 | +1.98 / +2.71  |
+| Inferior lateral ventricles | +3.03 / +1.67 | +2.42 / +3.36  |
+| Amygdala                    | -0.19 / -0.55 | -0.30 / -0.41  |
+| Thalamus                    | -0.47 / -0.56 | -0.61 / -0.92  |
+| Cerebral white matter       | -0.38 / -0.39 | -0.28 / -0.51  |
+| Cerebral cortex             | -0.38 / -0.32 | -0.92 / -0.66  |
+| Intracranial volume         | -0.02 / -0.10 | -0.09 / -0.22  |
 
 Both methods find the expected direction of change: ventricles grow and tissue shrinks. The
 hippocampus shrinks about three times faster in the impaired group than in healthy subjects with

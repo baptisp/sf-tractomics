@@ -36,9 +36,11 @@ assets/freesurfer_gm_samseg_lut.json        GM LUT for SAMSEG (subcortical + cer
 ## Global ext.prefix convention
 
 `conf/base.config` sets a global default for all processes:
+
 ```groovy
 ext.prefix = { [meta.id, meta.session?: "", meta.run ?: ""].findAll { x -> x }.join("_") }
 ```
+
 So `task.ext.prefix` = `sub-027S6001_ses-20170111` (combined). This is used as the `sample` column in stats TSVs and to build `key_substrs_to_remove` patterns.
 
 **Metric file naming**: output metric files use **double underscore** before the metric name:
@@ -46,12 +48,12 @@ So `task.ext.prefix` = `sub-027S6001_ses-20170111` (combined). This is used as t
 
 ## Atlas overview — which atlas is used where
 
-| Pipeline | Atlas | Space | Download / Source |
-|---|---|---|---|
-| **WM bundles** | IIT Atlas v5.0 — TDI bundle masks | MNI152 | NITRC (auto-downloaded) |
-| **GM Desikan** | IIT Atlas v5.0 — `IIT_GM_Desikan_atlas.nii.gz` | MNI152 | NITRC (auto-downloaded, same run as WM) |
-| **CSF / ventricles** | FreeSurfer `cvs_avg35_inMNI152` `aparc+aseg.mgz` | MNI152 | Extracted from `freesurfer/freesurfer:7.4.1` container |
-| **Comparison (GM/WM/ventricles)** | Same FreeSurfer `cvs_avg35_inMNI152` atlas | MNI152 | Same extraction as CSF pipeline |
+| Pipeline                          | Atlas                                            | Space  | Download / Source                                      |
+| --------------------------------- | ------------------------------------------------ | ------ | ------------------------------------------------------ |
+| **WM bundles**                    | IIT Atlas v5.0 — TDI bundle masks                | MNI152 | NITRC (auto-downloaded)                                |
+| **GM Desikan**                    | IIT Atlas v5.0 — `IIT_GM_Desikan_atlas.nii.gz`   | MNI152 | NITRC (auto-downloaded, same run as WM)                |
+| **CSF / ventricles**              | FreeSurfer `cvs_avg35_inMNI152` `aparc+aseg.mgz` | MNI152 | Extracted from `freesurfer/freesurfer:7.4.1` container |
+| **Comparison (GM/WM/ventricles)** | Same FreeSurfer `cvs_avg35_inMNI152` atlas       | MNI152 | Same extraction as CSF pipeline                        |
 
 Each pipeline performs its **own independent ANTs registration** (IIT B0 → subject B0 for WM/GM; separate for CSF/comparison).
 
@@ -59,9 +61,9 @@ Each pipeline performs its **own independent ANTs registration** (IIT B0 → sub
 
 `modules/nf-neuro/stats/metricsinroi/main.nf` produces a **consistent TSV orientation for all modes**:
 
-| Mode | SCILPY command | Module step | TSV result |
-|---|---|---|---|
-| `use_label = false` (WM) | `scil_volume_stats_in_ROI` | Raw output is already ROI-centric | rows = bundles, cols = metrics |
+| Mode                        | SCILPY command                | Module step                                            | TSV result                     |
+| --------------------------- | ----------------------------- | ------------------------------------------------------ | ------------------------------ |
+| `use_label = false` (WM)    | `scil_volume_stats_in_ROI`    | Raw output is already ROI-centric                      | rows = bundles, cols = metrics |
 | `use_label = true` (GM/CSF) | `scil_volume_stats_in_labels` | Module transposes metric-centric JSON → region-centric | rows = regions, cols = metrics |
 
 **Both modes produce `sid  session  run  roi  [meta_cols]  [metrics]`.** `roi` = bundle name (WM) or region name (GM/CSF).
@@ -69,10 +71,12 @@ Each pipeline performs its **own independent ANTs registration** (IIT B0 → sub
 **FW-corrected metrics** (`_desc-fwc__`): the module's internal `extract_desc` jq step renames these automatically (e.g., `prefix_desc-fwc__fa` → `prefix__fat`). So `value_substrs_to_remove = ["prefix__"]` alone is sufficient for all cases — the `_desc-fwc__` entry is no longer needed.
 
 `key_substrs_to_remove` cleans **outer keys** (ROI names before TSV output):
+
 - WM: bundle mask filenames → bundle names (`["prefix_", "_mask_warped", "_warped"]`)
 - GM/CSF: region names from LUT → already clean → `[]`
 
 `value_substrs_to_remove` cleans **inner keys** (metric filenames → metric names):
+
 - All modes: `["${task.ext.prefix}__"]`
 
 ## WM bundle ROI metrics pipeline
@@ -86,6 +90,7 @@ Each pipeline performs its **own independent ANTs registration** (IIT B0 → sub
 5. `STATS_MASK_VOLUMES` (optional): computes voxel count + mm³ per bundle.
 
 Config: `conf/modules/stats_metricsinroi.config` (`.*:ATLAS_ROIMETRICS:STATS_MASK_METRICS`).
+
 - `key_substrs_to_remove = ["prefix_", "_mask_warped", "_warped"]` (single `_` — bundle masks use single underscore separator)
 - `value_substrs_to_remove = ["prefix__", "prefix_desc-fwc__"]` (double `__` — metric files)
 
@@ -102,6 +107,7 @@ Global collected: `metrics/space-native_atlas-iit-wm_label-mean_desc-roi_stats.t
 4. `STATS_LABELMAP_VOLUMES` (optional).
 
 Config: `conf/modules/stats_metricsinroi.config` (`.*:ATLAS_ROIMETRICS:STATS_LABELMAP_METRICS`).
+
 - `key_substrs_to_remove = []` (region names from LUT are already clean)
 - `value_substrs_to_remove = ["prefix__"]` (strips metric filename prefix; `_desc-fwc__` handled internally by module)
 
@@ -121,6 +127,7 @@ Global collected: `metrics/space-native_atlas-iit-gm_label-mean_desc-roi_stats.t
 5. `STATS_CSF_VOLUMES` (optional).
 
 Config: `conf/modules/stats_csfroi.config` (`.*:ATLAS_CSF_ROIMETRICS:STATS_CSF_ROIMETRICS`).
+
 - `key_substrs_to_remove = []` (region names from LUT are already clean)
 - `value_substrs_to_remove = ["prefix__"]`
 
@@ -134,6 +141,7 @@ Global collected: `metrics/space-native_atlas-freesurfer-csf_label-mean_desc-roi
 Reuses `TRANSFORM_CSF_ATLAS` warped atlas with `assets/freesurfer_comparison_lut.json` (broader LUT covering WM, GM subcortical, and ventricles/CSF). Outputs to `comparison/` subdirectory.
 
 Config: `conf/modules/stats_csfroi.config` (`.*:STATS_CSF_COMPARISON`).
+
 - `key_substrs_to_remove = []`, `value_substrs_to_remove = ["prefix__"]`
 
 ## Combined stats file (`run_merge_all_stats`)
@@ -141,11 +149,13 @@ Config: `conf/modules/stats_csfroi.config` (`.*:STATS_CSF_COMPARISON`).
 `collectUnifiedFiles` in `workflows/sf-tractomics.nf` merges WM, GM, and CSF stats into one wide TSV.
 
 **Output schema** — one row per subject × ROI, each metric as a column:
+
 ```
 sid  session  run  roi  region_type  [covariates]  [metrics]
 ```
 
 **How it works**: each input is tagged with its type before being passed to the function:
+
 - `"STATS_WM_bundle:::path"` — TSV: rows=bundles, cols=metrics (roi=bundle name)
 - `"STATS_GM_region:::path"` — TSV: rows=GM regions, cols=metrics (roi=region name) — same orientation as WM
 - `"STATS_CSF_region:::path"` — TSV: rows=CSF regions, cols=metrics (roi=region name) — same orientation as WM
@@ -155,7 +165,7 @@ All three STATS types have identical orientation since the module transposes GM/
 
 **Do not** use the old `"STATS:::"` tag — it was the bug: the function could not distinguish WM vs GM/CSF orientations (before the module transposition was added).
 
-**Note**: `collectUnifiedFiles` and `collectStatsFiles` are Groovy closures, not Nextflow processes — they always re-execute even with `-resume`. Only the upstream stats processes (STATS_*_ROIMETRICS) are cached.
+**Note**: `collectUnifiedFiles` and `collectStatsFiles` are Groovy closures, not Nextflow processes — they always re-execute even with `-resume`. Only the upstream stats processes (STATS\_\*\_ROIMETRICS) are cached.
 
 ## Volumes module (`roivolumes`)
 
@@ -169,9 +179,9 @@ The ROI column is named `roi` in **both** modes — labels mode (`use_label = fa
 comparison volumes come from. WM bundle volumes are always atlas-based.
 
 - `atlas`: `STATS_ROIVOLUMES` on the warped template (DWI space). Only reflects the registration.
-- `synthseg`: `SYNTHSEG_VOLUMES` (SEGMENTATION_SYNTHSEG alias, `--parc --robust --vol --qc`) on the
+- `synthseg`: `SYNTHSEG_VOLUMES` (SEGMENTATION*SYNTHSEG alias, `--parc --robust --vol --qc`) on the
   **raw** `ch_t1` (not `t1_native`: BET would drop extra-cerebral CSF from the ICV), then
-  `STATS_SUBJECT_{GM,CSF,COMPARISON}_VOLUMES` count labels in native T1 space.
+  `STATS_SUBJECT*{GM,CSF,COMPARISON}\_VOLUMES` count labels in native T1 space.
 - `freesurfer`: same counting on the input `ch_aparc_aseg` (native space, before TractoFlow's warp).
 
 The subject branch fills `ch_gm_volumes` / `ch_csf_volumes` / `ch_cmp_volumes`, which replace the
@@ -213,35 +223,35 @@ result is fanned out to every DWI run sharing it. The flag is checked with
 
 ## Important params
 
-| Param | Default | Effect |
-|---|---|---|
-| `run_synthseg` | true | Use SynthSeg for tissue segmentation |
-| `run_atlas_roimetrics` | false | Enable WM bundle ROI metrics (IIT Atlas v5.0) |
-| `run_roi_metrics` | false | Master switch: extract FA/MD/RD/AD/AFD for **all** region types (WM, GM, CSF) |
-| `run_wm_metrics` | false | WM bundle diffusion metrics only |
-| `run_gm_metrics` | false | GM Desikan region metrics only (requires `run_atlas_roimetrics`) |
-| `run_csf_metrics` | false | CSF/ventricle region metrics only (FreeSurfer MNI152) |
-| `run_roi_volumes` | false | Master switch: compute volumes for **all** region types |
-| `run_wm_volumes` | false | WM bundle volumes only |
-| `run_gm_volumes` | false | GM Desikan region volumes only |
-| `run_csf_volumes` | false | CSF/ventricle region volumes only |
-| `volume_source` | `'atlas'` | GM/CSF/comparison volumes from `atlas`, `synthseg` or `freesurfer` (see above) |
-| `run_longitudinal_volumes` | false | SAMSEG longitudinal GM/CSF/comparison volumes; overrides `volume_source` |
-| `run_subject_roi_metrics` | false | SUBJECT_ROI_FRACTIONS (labels to acquisition-grid fractions) then STATS_SUBJECT_ROI_METRICS (weighted means); own files, not in the combined TSV |
-| `subject_roi_min_fraction` | 0 | > 0: binary masks of voxels at least that much inside, unweighted |
-| `run_cortical_thickness` | false | recon-all (RECONALL_THICKNESS) per distinct T1, then STATS_THICKNESS; needs `freesurfer_license` |
-| `run_cortical_surface_metrics` | false | recon-all shared with thickness, then STATS_SURFACEMETRICS (maps to T1 space, sampled at mid-thickness, mean per Desikan region); needs `freesurfer_license`; own files, not in the combined TSV |
-| `run_hoc` | false | Hippocampal occupancy score (STATS_HOC on `ch_subject_seg`); needs a subject segmentation |
-| `run_merge_all_stats` | false | Produce `metrics/space-native_all-regions_desc-roi_combined.tsv` — wide format with ROIs as columns |
-| `tractometry_covariates` | `'site,age,sex,handedness,disease'` | Comma-separated covariate column names embedded in stats TSVs via `ext.meta_columns` and used by `collectUnifiedFiles` to separate covariates from data columns |
-| `use_binary_masks` | false | Use binary masks instead of TDI-weighted for WM extraction |
-| `atlas_iit_gm_atlas` | null | Custom IIT GM atlas path; null = download from NITRC |
-| `atlas_iit_gm_lut` | null | Custom IIT GM LUT (JSON or .txt); null = download + convert |
-| `atlas_csf_atlas` | null | Custom labeled atlas in MNI space; null = auto-extract from FreeSurfer container |
-| `atlas_csf_lut` | null | Custom CSF LUT (.json); null = use `assets/freesurfer_csf_lut.json` |
-| `run_csf_comparison_roimetrics` | false | Extract metrics for GM/WM/ventricles (FreeSurfer) → `comparison/` subdir |
-| `run_csf_comparison_volumes` | false | Compute comparison region volumes → `comparison/` subdir |
-| `atlas_csf_comparison_lut` | null | Custom comparison LUT; null = use `assets/freesurfer_comparison_lut.json` |
+| Param                           | Default                             | Effect                                                                                                                                                                                           |
+| ------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `run_synthseg`                  | true                                | Use SynthSeg for tissue segmentation                                                                                                                                                             |
+| `run_atlas_roimetrics`          | false                               | Enable WM bundle ROI metrics (IIT Atlas v5.0)                                                                                                                                                    |
+| `run_roi_metrics`               | false                               | Master switch: extract FA/MD/RD/AD/AFD for **all** region types (WM, GM, CSF)                                                                                                                    |
+| `run_wm_metrics`                | false                               | WM bundle diffusion metrics only                                                                                                                                                                 |
+| `run_gm_metrics`                | false                               | GM Desikan region metrics only (requires `run_atlas_roimetrics`)                                                                                                                                 |
+| `run_csf_metrics`               | false                               | CSF/ventricle region metrics only (FreeSurfer MNI152)                                                                                                                                            |
+| `run_roi_volumes`               | false                               | Master switch: compute volumes for **all** region types                                                                                                                                          |
+| `run_wm_volumes`                | false                               | WM bundle volumes only                                                                                                                                                                           |
+| `run_gm_volumes`                | false                               | GM Desikan region volumes only                                                                                                                                                                   |
+| `run_csf_volumes`               | false                               | CSF/ventricle region volumes only                                                                                                                                                                |
+| `volume_source`                 | `'atlas'`                           | GM/CSF/comparison volumes from `atlas`, `synthseg` or `freesurfer` (see above)                                                                                                                   |
+| `run_longitudinal_volumes`      | false                               | SAMSEG longitudinal GM/CSF/comparison volumes; overrides `volume_source`                                                                                                                         |
+| `run_subject_roi_metrics`       | false                               | SUBJECT_ROI_FRACTIONS (labels to acquisition-grid fractions) then STATS_SUBJECT_ROI_METRICS (weighted means); own files, not in the combined TSV                                                 |
+| `subject_roi_min_fraction`      | 0                                   | > 0: binary masks of voxels at least that much inside, unweighted                                                                                                                                |
+| `run_cortical_thickness`        | false                               | recon-all (RECONALL_THICKNESS) per distinct T1, then STATS_THICKNESS; needs `freesurfer_license`                                                                                                 |
+| `run_cortical_surface_metrics`  | false                               | recon-all shared with thickness, then STATS_SURFACEMETRICS (maps to T1 space, sampled at mid-thickness, mean per Desikan region); needs `freesurfer_license`; own files, not in the combined TSV |
+| `run_hoc`                       | false                               | Hippocampal occupancy score (STATS_HOC on `ch_subject_seg`); needs a subject segmentation                                                                                                        |
+| `run_merge_all_stats`           | false                               | Produce `metrics/space-native_all-regions_desc-roi_combined.tsv` — wide format with ROIs as columns                                                                                              |
+| `tractometry_covariates`        | `'site,age,sex,handedness,disease'` | Comma-separated covariate column names embedded in stats TSVs via `ext.meta_columns` and used by `collectUnifiedFiles` to separate covariates from data columns                                  |
+| `use_binary_masks`              | false                               | Use binary masks instead of TDI-weighted for WM extraction                                                                                                                                       |
+| `atlas_iit_gm_atlas`            | null                                | Custom IIT GM atlas path; null = download from NITRC                                                                                                                                             |
+| `atlas_iit_gm_lut`              | null                                | Custom IIT GM LUT (JSON or .txt); null = download + convert                                                                                                                                      |
+| `atlas_csf_atlas`               | null                                | Custom labeled atlas in MNI space; null = auto-extract from FreeSurfer container                                                                                                                 |
+| `atlas_csf_lut`                 | null                                | Custom CSF LUT (.json); null = use `assets/freesurfer_csf_lut.json`                                                                                                                              |
+| `run_csf_comparison_roimetrics` | false                               | Extract metrics for GM/WM/ventricles (FreeSurfer) → `comparison/` subdir                                                                                                                         |
+| `run_csf_comparison_volumes`    | false                               | Compute comparison region volumes → `comparison/` subdir                                                                                                                                         |
+| `atlas_csf_comparison_lut`      | null                                | Custom comparison LUT; null = use `assets/freesurfer_comparison_lut.json`                                                                                                                        |
 
 **How the params map onto `ATLAS_ROIMETRICS`**: the subworkflow is not driven by per-tissue
 flags. It takes two independent axes — `roi_sources` (`masks`, `labelmap`) for which ROI
@@ -264,6 +274,7 @@ All three pipelines use `ch_input_metrics` from `workflows/sf-tractomics.nf`. Th
 ## Process naming convention for config selectors
 
 Nextflow process names follow the call hierarchy:
+
 - `SF_TRACTOMICS:ATLAS_ROIMETRICS:STATS_MASK_METRICS`
 - `SF_TRACTOMICS:ATLAS_ROIMETRICS:STATS_LABELMAP_METRICS`
 - `SF_TRACTOMICS:ATLAS_CSF_ROIMETRICS:STATS_CSF_ROIMETRICS`
@@ -277,8 +288,8 @@ Config files use `withName: ".*:PROCESS_NAME"` to match any depth.
 
 ```json
 {
-    "4":  "Left-Lateral-Ventricle",
-    "17": "Left-Hippocampus",
-    "1024": "ctx-lh-precentral"
+  "4": "Left-Lateral-Ventricle",
+  "17": "Left-Hippocampus",
+  "1024": "ctx-lh-precentral"
 }
 ```

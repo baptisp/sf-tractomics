@@ -11,14 +11,15 @@ do not change.
 
 ## Data the plan must work with
 
-| | OASIS-3 (checked) | ADNI (to check) |
-|---|---|---|
-| T1 | MPRAGE, 1 mm isotropic | MPRAGE, about 1 mm, several scanner vendors |
-| DWI | 2 mm isotropic, 25 directions, one direction per b-value from 50 to 1000 s/mm² | ADNI2 about 2.7 mm and b=1000 only; ADNI3 2 mm, some multi-shell |
-| Reverse phase-encoding (for distortion correction) | none | none in ADNI2, mostly none in ADNI3 |
-| TractoFlow resampling | DWI resampled to 1 mm (`dwi_resolution = 1`) | same |
+|                                                    | OASIS-3 (checked)                                                              | ADNI (to check)                                                  |
+| -------------------------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| T1                                                 | MPRAGE, 1 mm isotropic                                                         | MPRAGE, about 1 mm, several scanner vendors                      |
+| DWI                                                | 2 mm isotropic, 25 directions, one direction per b-value from 50 to 1000 s/mm² | ADNI2 about 2.7 mm and b=1000 only; ADNI3 2 mm, some multi-shell |
+| Reverse phase-encoding (for distortion correction) | none                                                                           | none in ADNI2, mostly none in ADNI3                              |
+| TractoFlow resampling                              | DWI resampled to 1 mm (`dwi_resolution = 1`)                                   | same                                                             |
 
 Two consequences matter throughout the plan.
+
 - The diffusion maps are on a 1 mm grid but hold 2 to 2.7 mm information. Interpolation hides
   partial volume, it does not remove it.
 - Without reverse phase-encoding, susceptibility distortion is not corrected. TractoFlow's
@@ -29,17 +30,18 @@ Two consequences matter throughout the plan.
 
 ## How the reference pipelines compare
 
-| Pipeline | GM / subcortical diffusion | Partial volume handling | Thickness |
-|---|---|---|---|
-| UK Biobank (Alfaro-Almagro 2018, docs v1.10 2024) | none: diffusion only in WM tracts (TBSS skeleton, AutoPtx) | not applicable | FreeSurfer 6 |
-| ENIGMA-DTI (Jahanshad 2013) | none: WM skeleton only | not applicable | FreeSurfer (structural protocols) |
-| ADNI DTI (Nir 2013; Zavaliangos-Petropulu 2019) | none: WM ROIs and TBSS | not applicable | FreeSurfer |
-| QSIRecon (PennLINC) | atlas parcels warped to subject, including subcortical and hippocampus | none: unweighted mean per parcel | not included |
-| TractoFlow / scilpy, MRtrix | none built in | none | not included |
-| Cortical MD studies in AD (Montal 2018; Illán-Gala 2019; Sun 2024 on ADNI; Perera-Cruz 2026) | cortex, sampled on the FreeSurfer surface at mid-thickness | sampling at mid-cortex, surface smoothing, `bbregister` b0-to-T1, sometimes a GM partial volume correction | FreeSurfer `recon-all` |
-| Deep GM MD studies (Weston 2020) | labels from the T1 interpolated into diffusion space | mean weighted by the tissue fraction of each voxel | thickness as covariate |
+| Pipeline                                                                                     | GM / subcortical diffusion                                             | Partial volume handling                                                                                    | Thickness                         |
+| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| UK Biobank (Alfaro-Almagro 2018, docs v1.10 2024)                                            | none: diffusion only in WM tracts (TBSS skeleton, AutoPtx)             | not applicable                                                                                             | FreeSurfer 6                      |
+| ENIGMA-DTI (Jahanshad 2013)                                                                  | none: WM skeleton only                                                 | not applicable                                                                                             | FreeSurfer (structural protocols) |
+| ADNI DTI (Nir 2013; Zavaliangos-Petropulu 2019)                                              | none: WM ROIs and TBSS                                                 | not applicable                                                                                             | FreeSurfer                        |
+| QSIRecon (PennLINC)                                                                          | atlas parcels warped to subject, including subcortical and hippocampus | none: unweighted mean per parcel                                                                           | not included                      |
+| TractoFlow / scilpy, MRtrix                                                                  | none built in                                                          | none                                                                                                       | not included                      |
+| Cortical MD studies in AD (Montal 2018; Illán-Gala 2019; Sun 2024 on ADNI; Perera-Cruz 2026) | cortex, sampled on the FreeSurfer surface at mid-thickness             | sampling at mid-cortex, surface smoothing, `bbregister` b0-to-T1, sometimes a GM partial volume correction | FreeSurfer `recon-all`            |
+| Deep GM MD studies (Weston 2020)                                                             | labels from the T1 interpolated into diffusion space                   | mean weighted by the tissue fraction of each voxel                                                         | thickness as covariate            |
 
 What this means for the plan.
+
 - No mainstream released pipeline measures grey-matter diffusion with partial volume control. The
   closest released tool, QSIRecon, takes an unweighted mean in warped atlas parcels, which is
   what sf-tractomics already does with the IIT atlas. That is the naive baseline to beat.
@@ -69,10 +71,11 @@ reported it beating hippocampal volume for MCI outcome. A smaller 2025 study (Sc
 found the two similar. The advantage is modest; the cost is near zero.
 
 **Pipeline.** A small module reads the subject volume CSV the pipeline already writes.
+
 - Option: `run_hoc` (false). Requires a subject segmentation (`volume_source = synthseg` or
   `freesurfer`, or `run_longitudinal_volumes`); otherwise the run stops with a clear message.
 - Per-sample file: `*_desc-hoc.csv` with `sid, session, run, roi, hoc, hippocampus_mm3,
-  inf_lat_vent_mm3, volume_source`, roi = `Left`, `Right`, `Bilateral`.
+inf_lat_vent_mm3, volume_source`, roi = `Left`, `Right`, `Bilateral`.
 - Global file: `metrics/space-native_desc-hoc.csv`.
 
 **Voxel size.** A ratio of two volumes from one segmentation, so the voxel volume cancels.
@@ -86,6 +89,7 @@ mix HOC from different segmentation methods.
 ## 2. Cortical thickness: FreeSurfer `recon-all`
 
 **Choice and reasons.**
+
 - `recon-all` (FreeSurfer 7.4.1) is the accepted standard: UK Biobank, ADNI analyses and ENIGMA
   all use FreeSurfer.
 - `recon-all-clinical` is not suited here: it was designed for clinical scans of any resolution,
@@ -102,9 +106,10 @@ method (section 3), and an `aparc+aseg` that the pipeline already accepts as
 
 **Pipeline.** The nf-neuro module `segmentation/fsreconall` exists (FreeSurfer 7.4.1 container) and
 is reused.
+
 - Option: `run_cortical_thickness` (false). Runs on the raw T1.
 - Per-sample file: `*_desc-thickness.csv` with `sid, session, run, roi, thickness_mm,
-  thickness_std_mm, surface_area_mm2, gm_volume_mm3`, roi = the 68 Desikan `ctx-lh-*` /
+thickness_std_mm, surface_area_mm2, gm_volume_mm3`, roi = the 68 Desikan `ctx-lh-*` /
   `ctx-rh-*` names used in the GM files, read from `lh.aparc.stats` and `rh.aparc.stats`.
 - Global file: `metrics/space-native_desc-cortical-thickness.csv`. Not added to the combined TSV
   for now (its own file, as for HOC). The FreeSurfer subject folder is published for visual QC.
@@ -122,6 +127,7 @@ outlier regions in `qc_flags` and review flagged scans.
 ### 3a. Deep grey matter (hippocampus, amygdala, thalamus, caudate, putamen, pallidum, accumbens)
 
 **Method: tissue-fraction-weighted mean by default, threshold as an option.**
+
 - For each label, compute in diffusion space the fraction of each voxel that belongs to it: warp
   the T1 labels with TractoFlow's existing T1-to-DWI transform onto a finer copy of the diffusion
   grid (exact `GenericLabel`), then count per diffusion voxel at the acquisition resolution.
@@ -130,6 +136,7 @@ outlier regions in `qc_flags` and review flagged scans.
 - Report the effective size of each region (sum of the weights) next to the means.
 
 **Why not a threshold.** A threshold looks clean but has three problems.
+
 1. The voxels kept depend on the resolution: at 2 to 2.7 mm few voxels are mostly inside a thin
    structure, so the same threshold keeps different tissue in OASIS-3 and ADNI2.
 2. It depends on atrophy: an atrophied hippocampus keeps proportionally fewer core voxels, so the
@@ -164,6 +171,7 @@ The accepted cortical method samples each metric on the FreeSurfer surface at mi
 (`bbregister` b0-to-T1, `mri_vol2surf` at half the white-to-pial distance, surface smoothing),
 then averages per Desikan region. A volume-based mean over the cortex labels is not used: at 2 mm
 almost no cortical voxel is mostly cortex.
+
 - Implemented as `run_cortical_surface_metrics` (false), module `modules/local/stats/surfacemetrics`.
   It runs `recon-all` itself (shared with `run_cortical_thickness` when both are on).
 - Differences from the studies above: the maps reach T1 space through TractoFlow's DWI-to-T1
@@ -175,6 +183,7 @@ almost no cortical voxel is mostly cortex.
   the GM file; all samples: `metrics/space-native_surf-freesurfer_label-mean_desc-roi_stats.tsv`.
 
 ### Metrics and their limits
+
 - DTI metrics (FA, MD, RD, AD) are valid on both datasets.
 - Free water: OASIS-3 has several b-values from 50 to 1000, which suits the free-water fit.
   ADNI2 has a single shell: the fit is driven by its regularisation and cannot separate free water
@@ -182,6 +191,7 @@ almost no cortical voxel is mostly cortex.
 - NODDI is not valid on either dataset (no high b-value).
 
 ### Distortion
+
 OASIS-3 and ADNI have no reverse phase-encoding, so TractoFlow's `topup` is skipped for them and
 only the registration compensates the distortion, which is worst in the temporal lobe. The accepted remedy is Synb0-DisCo (Schilling 2019, 2020): a synthetic
 undistorted b0 made from the T1, then used by topup. It is not in nf-neuro or TractoFlow today, so
@@ -202,6 +212,7 @@ a reverse phase-encoding scan, topup removes most of the distortion before the r
 SyN only has residuals left to absorb.
 
 ### Voxel size
+
 These metrics depend on the DWI voxel size. OASIS-3 (2 mm) and ADNI2 (2.7 mm) give different
 partial volume, so cross-dataset models need harmonisation per site and resolution (ComBat or the
 pipeline's harmonisation step), and the DWI voxel size is reported with the results.
@@ -223,15 +234,15 @@ sf-tractomics vendors nf-neuro modules and subworkflows (`modules/nf-neuro/`,
 (`../modules`, fork `baptisp/modules`). Rule: code that any nf-neuro pipeline could use goes to
 nf-neuro as a module with its own tests; code tied to sf-tractomics files and options stays local.
 
-| Piece | Where | Why |
-|---|---|---|
-| `recon-all` | existing nf-neuro `segmentation/fsreconall`, installed into sf-tractomics | Already exists. It runs single-threaded (about 7 h); an upstream change to pass `ext.args` (e.g. `-parallel -openmp N`) is worth proposing. |
-| Parse `aparc.stats` to a CSV | `modules/local/stats/thickness` (changed from the first plan) | nf-neuro tables use a `sample` column while sf-tractomics keys on `sid, session, run`; an nf-neuro version would need an extra conversion step. Can move upstream once the conventions are aligned. |
-| Label fraction maps on a target grid | `modules/local/image/labelfraction`, in nf-neuro layout (changed from the first plan) | Generic, so a good nf-neuro candidate, but an nf-neuro module needs tests on the nf-neuro test data: a separate contribution. Fractions are computed on the acquisition grid (the raw DWI), not on the 1 mm grid of the maps, because partial volume happens at the acquired resolution. |
-| Weighted metrics in regions | existing nf-neuro `stats/metricsinroi` (mask mode) | Already does weighted means; check that it reports the sum of weights, or add it upstream. |
-| Diffusion on the cortical surface (3b) | `modules/local/stats/surfacemetrics` (changed from the first plan) | Takes the pipeline's own DWI-to-T1 transform and writes the pipeline's stats layout; an nf-neuro version would take a generic transform and a `sample` column. |
-| HOC | `modules/local/` | Reads the pipeline's own subject volume CSV. |
-| Options, collectors, combined TSV | `workflows/sf-tractomics.nf` | Pipeline-specific. |
+| Piece                                  | Where                                                                                 | Why                                                                                                                                                                                                                                                                                      |
+| -------------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `recon-all`                            | existing nf-neuro `segmentation/fsreconall`, installed into sf-tractomics             | Already exists. It runs single-threaded (about 7 h); an upstream change to pass `ext.args` (e.g. `-parallel -openmp N`) is worth proposing.                                                                                                                                              |
+| Parse `aparc.stats` to a CSV           | `modules/local/stats/thickness` (changed from the first plan)                         | nf-neuro tables use a `sample` column while sf-tractomics keys on `sid, session, run`; an nf-neuro version would need an extra conversion step. Can move upstream once the conventions are aligned.                                                                                      |
+| Label fraction maps on a target grid   | `modules/local/image/labelfraction`, in nf-neuro layout (changed from the first plan) | Generic, so a good nf-neuro candidate, but an nf-neuro module needs tests on the nf-neuro test data: a separate contribution. Fractions are computed on the acquisition grid (the raw DWI), not on the 1 mm grid of the maps, because partial volume happens at the acquired resolution. |
+| Weighted metrics in regions            | existing nf-neuro `stats/metricsinroi` (mask mode)                                    | Already does weighted means; check that it reports the sum of weights, or add it upstream.                                                                                                                                                                                               |
+| Diffusion on the cortical surface (3b) | `modules/local/stats/surfacemetrics` (changed from the first plan)                    | Takes the pipeline's own DWI-to-T1 transform and writes the pipeline's stats layout; an nf-neuro version would take a generic transform and a `sample` column.                                                                                                                           |
+| HOC                                    | `modules/local/`                                                                      | Reads the pipeline's own subject volume CSV.                                                                                                                                                                                                                                             |
+| Options, collectors, combined TSV      | `workflows/sf-tractomics.nf`                                                          | Pipeline-specific.                                                                                                                                                                                                                                                                       |
 
 New nf-neuro modules follow the nf-neuro conventions (`main.nf`, `meta.yml`, `environment.yml`,
 nf-test tests with snapshots), are developed on a branch of the fork, and are installed into
@@ -242,6 +253,7 @@ tests; the nf-neuro tests use the nf-neuro test data.
 **Divergences from nf-neuro already in sf-tractomics.** Earlier work changed vendored nf-neuro
 code. Each should be proposed upstream, or recorded as a module patch, so that a future
 `modules update` does not silently undo it:
+
 - `segmentation/synthseg`: `--parc` was defined but never passed to `mri_synthseg` (upstream bug),
   and the licence is copied into the read-only `$FREESURFER_HOME` (fails when the container runs as
   the host user).
@@ -262,16 +274,16 @@ code. Each should be proposed upstream, or recorded as a module patch, so that a
 
 ## Checks
 
-| Requirement | How it is checked |
-|---|---|
-| No bugs introduced | The full test suite passes before and after each feature; the default pipeline snapshot is unchanged with all new options off. |
-| Known-answer tests | **HOC:** synthetic segmentation with known voxel counts, exact ratios. **Deep GM diffusion:** synthetic labels and metric maps where the expected weighted mean is computed by hand, through the warp (identity and one-voxel shift) and the fraction step; exact fractions, effective sizes and means. **Thickness:** the stats parser on a real `aparc.stats` with known values; stub test of the module. **Cortical diffusion:** a synthetic metric map constant inside the cortex ribbon, sampled on a real FreeSurfer subject, must return that constant. |
-| Voxel size | **HOC:** the same segmentation stored at two voxel sizes gives the same ratio. **Deep GM diffusion:** the same synthetic tissue sampled on 1 mm and 2 mm diffusion grids gives the same weighted mean in a region of uniform value. **Thickness:** warning tested on a 1 × 1 × 2 mm header. |
-| Options passed and used | Each option on and off (files appear only when on), each value checked to reach its command, CLI string values handled (`== true`), invalid combinations stop the run with a clear message, every option in `nextflow_schema.json`. |
-| Values land in the final CSVs | The integrity test (several subjects, sessions, runs) extended to the new files: each row carries its own sample's values, every region present once, the combined TSV equal to the per-sample files cell by cell. |
-| Simple code | One small module and one workflow call per feature, reusing the existing modules (`fsreconall`, `STATS_METRICSINROI`, `antsapplytransforms`) and collectors. |
-| nf-neuro modules | Each new nf-neuro module passes the nf-neuro lint and its own nf-test tests in the fork, and the sf-tractomics tests pass with the installed copy. `modules.json` matches the installed versions. |
-| Real data | A few OASIS-3 subjects, with `check_outputs.py` extended to the new files. Plausibility: HOC about 0.8 to 0.9 in healthy subjects and lower in AD; thickness 2 to 3 mm, thinner in AD in the temporal regions; subject-region hippocampal MD lower than atlas MD in atrophied subjects; QC images reviewed. |
+| Requirement                   | How it is checked                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No bugs introduced            | The full test suite passes before and after each feature; the default pipeline snapshot is unchanged with all new options off.                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Known-answer tests            | **HOC:** synthetic segmentation with known voxel counts, exact ratios. **Deep GM diffusion:** synthetic labels and metric maps where the expected weighted mean is computed by hand, through the warp (identity and one-voxel shift) and the fraction step; exact fractions, effective sizes and means. **Thickness:** the stats parser on a real `aparc.stats` with known values; stub test of the module. **Cortical diffusion:** a synthetic metric map constant inside the cortex ribbon, sampled on a real FreeSurfer subject, must return that constant. |
+| Voxel size                    | **HOC:** the same segmentation stored at two voxel sizes gives the same ratio. **Deep GM diffusion:** the same synthetic tissue sampled on 1 mm and 2 mm diffusion grids gives the same weighted mean in a region of uniform value. **Thickness:** warning tested on a 1 × 1 × 2 mm header.                                                                                                                                                                                                                                                                    |
+| Options passed and used       | Each option on and off (files appear only when on), each value checked to reach its command, CLI string values handled (`== true`), invalid combinations stop the run with a clear message, every option in `nextflow_schema.json`.                                                                                                                                                                                                                                                                                                                            |
+| Values land in the final CSVs | The integrity test (several subjects, sessions, runs) extended to the new files: each row carries its own sample's values, every region present once, the combined TSV equal to the per-sample files cell by cell.                                                                                                                                                                                                                                                                                                                                             |
+| Simple code                   | One small module and one workflow call per feature, reusing the existing modules (`fsreconall`, `STATS_METRICSINROI`, `antsapplytransforms`) and collectors.                                                                                                                                                                                                                                                                                                                                                                                                   |
+| nf-neuro modules              | Each new nf-neuro module passes the nf-neuro lint and its own nf-test tests in the fork, and the sf-tractomics tests pass with the installed copy. `modules.json` matches the installed versions.                                                                                                                                                                                                                                                                                                                                                              |
+| Real data                     | A few OASIS-3 subjects, with `check_outputs.py` extended to the new files. Plausibility: HOC about 0.8 to 0.9 in healthy subjects and lower in AD; thickness 2 to 3 mm, thinner in AD in the temporal regions; subject-region hippocampal MD lower than atlas MD in atrophied subjects; QC images reviewed.                                                                                                                                                                                                                                                    |
 
 ## Order
 

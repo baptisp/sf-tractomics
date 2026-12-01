@@ -388,6 +388,17 @@ batches' `meta/` in the archive store).
   sessions, 11.4 on average), 321 batches, run with `./run.sh --batch`. Pass 1 (`1_volumes`, about
   5 h per batch) then pass 2 (`2_metrics`). Finished archives in
   `/project/rrg-descotea/vitalab/pierrard/adni/finished_archives/adni/`.
+- **Archive store, both clusters.** That folder holds all 321 batches, three files each (archive,
+  `_extracted_results.tar.gz`, `_meta.tar`). Rorqual's 138 got there by `store_archive`. Fir has no
+  store (its project space is full), so its 183 were copied there on 2026-12-01 as a backup: staged
+  in the store's layout on Fir, copied by Globus with checksum verification, then each file's size
+  and md5 compared with Fir's (all 549 identical; the lists are in
+  `finished_archives/adni_incoming_fir_lists/`). Fir still owns these batches and keeps their
+  archives in its `archives/`. If Fir's scratch is purged, a batch resumes on Rorqual from the
+  store: extract `bNNNN_meta.tar` over `batches/bNNNN/` (it holds `meta/` and `logs/`; Rorqual's
+  own copy is older), copy `bNNNN_extracted_results.tar.gz` there as `extracted_results.tar.gz`, set
+  `meta/owner` to `rorqual` and append the change to `meta/owner_history`. `archive_of` then finds
+  the archive in `ARCHIVE_STORE`.
 - **Batches at once.** Scratch allows 1000K inodes; one unpacked batch costs about 1.8K inodes per
   session in pass 1 and 2.6K in pass 2. 10 at once while scratch held 540-590K, 30 once it was freed
   (262K used). Change it on a submitted array with `scontrol update JobId=<array> ArrayTaskThrottle=N`.

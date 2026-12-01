@@ -921,7 +921,22 @@ above:
   ses-20230926 (FA 0.32), b0139 ses-20190204, b0142 ses-20210929, b0144 ses-20210224, b0146
   ses-20200723, b0161 ses-20250523, b0180 ses-20190611, b0191 ses-20170818, b0212 ses-20100909
   (FA 0.34), b0225 ses-20111206, b0262 ses-20250213. They are not inspected run by run; read them
-  as possible outliers.
+  as possible outliers, except the two with the lowest white-matter FA, inspected on 2026-12-01
+  and kept as the brains they are:
+  - b0122 ses-20230926 (MCI, 73 years, multi-shell) and b0212 ses-20100909 (EMCI, 85 years, 41
+    directions) have the lowest mean FA over the IIT white-matter bundles of their protocol (0.0
+    and 0.1 percentile), with free-water fraction at the 99.9th and 99.2nd. FA after free-water
+    correction (`fat`) stays at the 0.6th and 0.1st percentile, so the white matter itself reads
+    abnormal, not only its mixing with CSF.
+  - The b0, FA, free-water-corrected FA and MD maps, beside a run of the same batch and protocol
+    with a typical FA, show no artefact (no stripes, signal dropout or motion) and a correct
+    registration. Both show wide sulci (CSF outside the ventricles at the 97th to 98th percentile
+    of intracranial volume) and a rim of high MD and b0 signal around the ventricles, as in
+    white-matter disease (no FLAIR to confirm it).
+  - b0122's participant has two later runs on another protocol (single shell, 48 directions) at
+    FA 0.349 and 0.345, also near the bottom of theirs: the low FA follows the person.
+  - Script `/scratch/pierrard/volcheck/wm_fw.py`, figures `/scratch/pierrard/volcheck/fa_inspect/`
+    (Rorqual).
 
 **Limitations.**
 - The checks are those listed: in-mask fraction, T1 mask size, atlas registration QC, failed

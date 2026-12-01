@@ -34,7 +34,6 @@ include { REGISTRATION_ANTSAPPLYTRANSFORMS as REGISTRATION_METRICS_TO_ORIG } fro
 include { REGISTRATION_TRACTOGRAM as REGISTRATION_TRACTOGRAM_TO_ORIG } from '../modules/nf-neuro/registration/tractogram/main'
 include { OUTPUT_TEMPLATE_SPACE  } from '../subworkflows/nf-neuro/output_template_space/main'
 include { HARMONIZATION          } from '../subworkflows/nf-neuro/harmonization/main'
-include { mergeCovariatesIntoMeta } from '../subworkflows/local/utils_nfcore_sf-tractomics_pipeline/main'
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -44,16 +43,40 @@ include { mergeCovariatesIntoMeta } from '../subworkflows/local/utils_nfcore_sf-
 
 workflow SF_TRACTOMICS {
     take:
-    ch_t1
-    ch_wmparc
-    ch_aparc_aseg
-    ch_dwi_bval_bvec
-    ch_b0
-    ch_rev_dwi_bval_bvec
-    ch_rev_b0
-    ch_lesion
-    ch_covariates
+        ch_inputs
+
     main:
+
+    ch_inputs = ch_inputs
+        .multiMap{ meta, t1, wmparc, aparcaseg, dwi_bval_bvec, rev_dwi_bval_bvec, b0, rev_b0, lesion ->
+            meta: meta
+            t1: [meta, t1]
+            wmparc: [meta, wmparc]
+            aparcaseg: [meta, aparcaseg]
+            dwi_bval_bvec: [meta, dwi_bval_bvec[0], dwi_bval_bvec[1], dwi_bval_bvec[2]]
+            rev_dwi_bval_bvec: [meta, rev_dwi_bval_bvec[0], rev_dwi_bval_bvec[1], rev_dwi_bval_bvec[2]]
+            b0: [meta, b0]
+            rev_b0: [meta, rev_b0]
+            lesion: [meta, lesion]
+        }
+
+    // Names used by the steps below (one channel per input, [meta, file(s)])
+    ch_t1                = ch_inputs.t1
+    ch_wmparc            = ch_inputs.wmparc
+    ch_aparc_aseg        = ch_inputs.aparcaseg
+    ch_dwi_bval_bvec     = ch_inputs.dwi_bval_bvec
+    ch_b0                = ch_inputs.b0
+    ch_rev_dwi_bval_bvec = ch_inputs.rev_dwi_bval_bvec
+    ch_rev_b0            = ch_inputs.rev_b0
+    ch_lesion            = ch_inputs.lesion
+
+    if ( params.harmonization_reference ) {
+        ch_inputs.meta
+            .collect()
+            .map { meta_list ->
+                validateMinimumParticipantsPerSite(meta_list)
+            }
+    }
 
     ch_versions = channel.empty()
     ch_sub_multiqc_files = channel.empty()
@@ -80,9 +103,9 @@ workflow SF_TRACTOMICS {
     /* Load bet template */
     template_directory = file(params.template_t1 ?: "$projectDir/assets/templates/mni_152_sym_09c/t1")
     if ( template_directory.exists() && template_directory.isDirectory() ){
-        ch_bet_template = ch_t1.map{ meta, _t1 ->  meta}
+        ch_bet_template = ch_inputs.t1.map{ meta, _t1 ->  meta}
             .combine(channel.fromPath(template_directory / "t1_template.nii.gz"))
-        ch_bet_probability = ch_t1.map{ meta, _t1 ->  meta }
+        ch_bet_probability = ch_inputs.t1.map{ meta, _t1 ->  meta }
             .combine(channel.fromPath(template_directory / "t1_brain_probability_map.nii.gz"))
     }
     else {
@@ -94,23 +117,23 @@ workflow SF_TRACTOMICS {
     }
 
     TRACTOFLOW(
-        ch_dwi_bval_bvec,
-        ch_t1,
-        ch_b0
+        ch_inputs.dwi_bval_bvec,
+        ch_inputs.t1,
+        ch_inputs.b0
             .filter{ it -> it[1] },
-        ch_rev_dwi_bval_bvec
+        ch_inputs.rev_dwi_bval_bvec
             .filter{ it -> it[1] },
-        ch_rev_b0
+        ch_inputs.rev_b0
             .filter{ it -> it[1] },
-        ch_wmparc
+        ch_inputs.wmparc
             .filter{ it -> it[1] },
-        ch_aparc_aseg
+        ch_inputs.aparcaseg
             .filter{ it -> it[1] },
         ch_topup_config,
         ch_bet_template,
         ch_bet_probability,
         ch_synthstrip_weights,
-        ch_lesion
+        ch_inputs.lesion
             .filter{ it -> it[1] },
         [
             "preproc_dwi_run_denoising": params.run_dwi_denoising,
@@ -498,11 +521,9 @@ workflow SF_TRACTOMICS {
             )
             ch_versions = ch_versions.mix(SUBJECT_ROI_FRACTIONS.out.versions.first())
             STATS_SUBJECT_ROI_METRICS(
-                mergeCovariatesIntoMeta(
-                    ch_input_metrics
+                (ch_input_metrics
                         .join(SUBJECT_ROI_FRACTIONS.out.fractions)
-                        .map { meta, metrics, fractions -> [meta, metrics, fractions, []] },
-                    ch_covariates)
+                        .map { meta, metrics, fractions -> [meta, metrics, fractions, []] })
             )
             ch_versions = ch_versions.mix(STATS_SUBJECT_ROI_METRICS.out.versions.first())
             ch_subject_roi_stats = STATS_SUBJECT_ROI_METRICS.out.stats_mean
@@ -548,13 +569,11 @@ workflow SF_TRACTOMICS {
                 .join(ch_t1_annotated.map { orig, meta, t1 -> [meta, orig, t1] })
                 .map { _meta, recon_all, orig, t1 -> [orig, t1, recon_all] }
             STATS_SURFACEMETRICS(
-                mergeCovariatesIntoMeta(
-                    ch_input_metrics
+                (ch_input_metrics
                         .join(TRACTOFLOW.out.b0_mask)
                         .join(ch_recon_tractoflow_meta)
                         .join(TRACTOFLOW.out.diffusion_to_anatomical)
-                        .map { meta, metrics, mask, t1, recon_all, transforms -> [meta, metrics, mask, t1, transforms, recon_all] },
-                    ch_covariates)
+                        .map { meta, metrics, mask, t1, recon_all, transforms -> [meta, metrics, mask, t1, transforms, recon_all] })
             )
             ch_versions = ch_versions.mix(STATS_SURFACEMETRICS.out.versions.first())
             ch_surface_stats = STATS_SURFACEMETRICS.out.stats_mean
@@ -621,8 +640,8 @@ workflow SF_TRACTOMICS {
 
     if ( params.run_atlas_roimetrics && roi_sources && roi_outputs ) {
         ATLAS_ROIMETRICS(
-            mergeCovariatesIntoMeta(TRACTOFLOW.out.b0, ch_covariates),
-            mergeCovariatesIntoMeta(ch_input_metrics, ch_covariates),
+            TRACTOFLOW.out.b0,
+            ch_input_metrics,
             channel.empty(),  // no pre-registered atlas: the IIT atlas is fetched and registered internally
             [
                 use_atlas_iit: params.use_atlas_iit,
@@ -738,8 +757,8 @@ workflow SF_TRACTOMICS {
 
     if ( do_csf_metrics || do_csf_atlas_volumes || params.run_csf_comparison_roimetrics || do_cmp_atlas_volumes ) {
         ATLAS_CSF_ROIMETRICS(
-            mergeCovariatesIntoMeta(TRACTOFLOW.out.b0, ch_covariates),
-            mergeCovariatesIntoMeta(ch_input_metrics, ch_covariates),
+            TRACTOFLOW.out.b0,
+            ch_input_metrics,
             [
                 fs_license:                    params.freesurfer_license,
                 atlas_csf_atlas:               params.atlas_csf_atlas,
@@ -883,17 +902,17 @@ workflow SF_TRACTOMICS {
             "space-native_all-regions_desc-roi_combined.tsv",
             "${params.outdir}/metrics/",
             params.tractometry_covariates ? params.tractometry_covariates.split(",").toList() : [],
-            mergeCovariatesIntoMeta(ch_t1, ch_covariates).map { meta, _t1 -> meta }
+            ch_t1.map { meta, _t1 -> meta }
         )
     }
 
     if ( params.run_tractometry ) {
         TRACTOMETRY(
-            mergeCovariatesIntoMeta(ch_bundle_seg, ch_covariates),
+            ch_bundle_seg,
             channel.empty(),
-            mergeCovariatesIntoMeta(ch_input_metrics, ch_covariates),
+            ch_input_metrics,
             channel.empty(),
-            mergeCovariatesIntoMeta(TRACTOFLOW.out.fodf, ch_covariates))
+            TRACTOFLOW.out.fodf)
         ch_versions = ch_versions.mix(TRACTOMETRY.out.versions)
 
         ch_tractometry_mqc = TRACTOMETRY.out.mean_tsv
@@ -1835,6 +1854,32 @@ def collectUnifiedFiles(ch_files, name, storeDir, List covariate_cols = [], ch_c
             fw.close()
             return output_file.toPath()
         }
+}
+
+def validateMinimumParticipantsPerSite(meta_list) {
+    def participants_per_site = [:].withDefault { [] as Set }
+
+    meta_list.each { meta ->
+        def meta_site = meta.get('site')
+        def participant = meta.get('id')
+        if (meta_site && participant) {
+            participants_per_site[meta_site.toString().trim()].add(participant.toString().trim())
+        }
+    }
+
+    def sites_with_too_few_participants = [:]
+    participants_per_site.each { entry ->
+        if (entry.value.size() < 5) {
+            sites_with_too_few_participants[entry.key] = entry.value
+        }
+    }
+    if (sites_with_too_few_participants) {
+        def site_errors = []
+        sites_with_too_few_participants.each { entry ->
+            site_errors << "Site '${entry.key}' has ${entry.value.size()} participant(s); at least 5 are required."
+        }
+        error "Harmonization cannot continue:\n${site_errors.join('\n')}"
+    }
 }
 
 /*

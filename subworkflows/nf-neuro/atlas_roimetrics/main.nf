@@ -64,9 +64,7 @@ workflow ATLAS_ROIMETRICS {
             // reuse this single registration.
             ch_input_register_atlas = ch_subject_reference
                 .combine(ATLAS_IIT.out.b0)
-                // Local REGISTRATION_ANTS takes a single optional mask; upstream splits it
-                // into fixed_mask/moving_mask. Drop the extra slot until the module is bumped.
-                .map{ meta, subject_ref, template_ref -> [meta, subject_ref, template_ref, []] }
+                .map{ meta, subject_ref, template_ref -> [meta, subject_ref, template_ref, [], []] }
             REGISTER_IIT_REF(ch_input_register_atlas)
             ch_versions = ch_versions.mix(REGISTER_IIT_REF.out.versions)
 

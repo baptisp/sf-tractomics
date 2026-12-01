@@ -115,7 +115,7 @@ workflow ATLAS_CSF_ROIMETRICS {
         // ----- Register atlas B0 reference → subject B0 -----
         ch_input_register = ch_subject_reference
             .combine(ch_template_ref)
-            .map { meta, subject_ref, template_ref -> [meta, subject_ref, template_ref, []] }
+            .map { meta, subject_ref, template_ref -> [meta, subject_ref, template_ref, [], []] }
         REGISTER_CSF_REF(ch_input_register)
         ch_versions = ch_versions.mix(REGISTER_CSF_REF.out.versions)
 

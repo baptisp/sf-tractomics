@@ -32,9 +32,9 @@ nextflow_pipeline {
                 // Off by default
                 { assert workflow.trace.tasks().findAll { t -> t.name.contains("STATS_HOC") }.isEmpty() },
                 { assert workflow.trace.tasks().findAll { t -> t.name.contains("RECONALL_THICKNESS") }.isEmpty() },
-                { assert "sub-test-1/anat/sub-test-1_desc-synthseg_dseg.nii.gz" in files },
-                { assert "sub-test-1/dwi/sub-test-1_atlas-iit-gm_desc-roi_volumes.csv" in files },
-                { assert "sub-test-1/dwi/sub-test-1_atlas-freesurfer-csf_desc-roi_volumes.csv" in files },
+                { assert "sub-test/anat/sub-test_desc-synthseg_dseg.nii.gz" in files },
+                { assert "sub-test/dwi/sub-test_atlas-iit-gm_desc-roi_volumes.csv" in files },
+                { assert "sub-test/dwi/sub-test_atlas-freesurfer-csf_desc-roi_volumes.csv" in files },
                 { assert "metrics/space-native_atlas-iit-gm_desc-roi_volumes.csv" in files },
                 { assert "metrics/comparison/space-native_atlas-freesurfer-comparison_desc-roi_volumes.csv" in files },
                 // atlas volume processes must not run when the subject's segmentation is used
@@ -61,8 +61,8 @@ nextflow_pipeline {
                 { assert workflow.success },
                 { assert workflow.trace.tasks().findAll { t -> t.name.contains("SAMSEG_LONG_VOLUMES") }.size() == 1 },
                 { assert workflow.trace.tasks().findAll { t -> t.name.contains("SYNTHSEG_VOLUMES") }.isEmpty() },
-                { assert "sub-test-1/anat/sub-test-1_desc-samseglong_dseg.nii.gz" in files },
-                { assert "sub-test-1/dwi/sub-test-1_atlas-iit-gm_desc-roi_volumes.csv" in files },
+                { assert "sub-test/anat/sub-test_desc-samseglong_dseg.nii.gz" in files },
+                { assert "sub-test/dwi/sub-test_atlas-iit-gm_desc-roi_volumes.csv" in files },
                 { assert "metrics/space-native_atlas-freesurfer-csf_desc-roi_volumes.csv" in files }
             )
         }

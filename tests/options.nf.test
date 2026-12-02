@@ -108,7 +108,7 @@ nextflow_pipeline {
                 // HOC alone still runs the segmentation, but no volume statistics
                 { assert workflow.trace.tasks().findAll { t -> t.name.contains("SYNTHSEG_VOLUMES") }.size() == 1 },
                 { assert workflow.trace.tasks().findAll { t -> t.name.contains("STATS_SUBJECT_") }.isEmpty() },
-                { assert "sub-test-1/anat/sub-test-1_desc-hoc.csv" in files },
+                { assert "sub-test/anat/sub-test_desc-hoc.csv" in files },
                 { assert "metrics/space-native_desc-hoc.csv" in files }
             )
         }
@@ -150,8 +150,8 @@ nextflow_pipeline {
                 { assert workflow.trace.tasks().findAll { t -> t.name.contains("STATS_THICKNESS") }.size() == 1 },
                 // Thickness alone needs no subject segmentation
                 { assert workflow.trace.tasks().findAll { t -> t.name.contains("SYNTHSEG_VOLUMES") }.isEmpty() },
-                { assert "sub-test-1/anat/sub-test-1_desc-thickness.csv" in files },
-                { assert "sub-test-1/anat/freesurfer/sub-test-1" in files },
+                { assert "sub-test/anat/sub-test_desc-thickness.csv" in files },
+                { assert "sub-test/anat/freesurfer/sub-test" in files },
                 { assert "metrics/space-native_desc-cortical-thickness.csv" in files }
             )
         }
@@ -196,11 +196,11 @@ nextflow_pipeline {
                 { assert tasks("STATS_SURFACEMETRICS") == 1 },
                 // The module receives the configured sampling depth (its stub records it)
                 { assert commandScripts("${launchDir}/work").count { t -> t.contains("# settings: projfrac 0.5") } == 1 },
-                { assert "sub-test-1/dwi/sub-test-1_surf-freesurfer_desc-roi_stats.tsv" in files },
-                { assert "sub-test-1/dwi/sub-test-1_surf-freesurfer_label-std_desc-roi_stats.tsv" in files },
+                { assert "sub-test/dwi/sub-test_surf-freesurfer_desc-roi_stats.tsv" in files },
+                { assert "sub-test/dwi/sub-test_surf-freesurfer_label-std_desc-roi_stats.tsv" in files },
                 { assert "metrics/space-native_surf-freesurfer_label-mean_desc-roi_stats.tsv" in files },
                 { assert path("${params.outdir}/metrics/space-native_surf-freesurfer_label-mean_desc-roi_stats.tsv").readLines()[0] == "sid\tsession\trun\troi\tregion_type\tfwc_failed_fraction\tn_vertices" },
-                { assert "sub-test-1/anat/sub-test-1_desc-thickness.csv" in files }
+                { assert "sub-test/anat/sub-test_desc-thickness.csv" in files }
             )
         }
     }
@@ -265,9 +265,9 @@ nextflow_pipeline {
                 { assert workflow.trace.tasks().findAll { t -> t.name.contains("STATS_SUBJECT_ROI_METRICS") }.size() == 1 },
                 // The threshold reaches the module (its stub records the settings it received)
                 { assert commandScripts("${launchDir}/work").count { t -> t.contains("# settings: supersampling 4 min_fraction 0.75 small_region_voxels 30") } == 1 },
-                { assert "sub-test-1/dwi/sub-test-1_seg-synthseg_desc-roi_stats.tsv" in files },
-                { assert "sub-test-1/dwi/sub-test-1_seg-synthseg_label-std_desc-roi_stats.tsv" in files },
-                { assert "sub-test-1/dwi/sub-test-1_seg-synthseg_desc-roi_fractions.csv" in files },
+                { assert "sub-test/dwi/sub-test_seg-synthseg_desc-roi_stats.tsv" in files },
+                { assert "sub-test/dwi/sub-test_seg-synthseg_label-std_desc-roi_stats.tsv" in files },
+                { assert "sub-test/dwi/sub-test_seg-synthseg_desc-roi_fractions.csv" in files },
                 { assert "metrics/space-native_seg-synthseg_desc-roi_fractions.csv" in files },
                 // The atlas GM files are unchanged and separate
                 { assert !files.any { f -> f.contains("_fraction.nii.gz") } }

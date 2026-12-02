@@ -261,7 +261,7 @@ workflow PIPELINE_INITIALISATION {
                             }
                         }
 
-                        def readout = primary_json[idx]?.TotalReadoutTime ?: primary_json[idx]?.EstimatedTotalReadoutTime ?: params.dwi_susceptibility_readout
+                        def readout = primary_json[idx]?.TotalReadoutTime ?: primary_json[idx]?.EstimatedTotalReadoutTime ?: params.readout
 
                         // ** Finding possible sbref and epi candidates for this DWI run ** //
                         def sbref_candidates = []
@@ -361,7 +361,7 @@ workflow PIPELINE_INITIALISATION {
 
                     dwi_list.eachWithIndex { nii, idx ->
                         def run_id = extractRunFromFilename(nii) ?: (dwi_list.size() > 1 ? "${idx + 1}" : "")
-                        def readout = dwi_json_list[idx]?.TotalReadoutTime ?: dwi_json_list[idx]?.EstimatedTotalReadoutTime ?: params.dwi_susceptibility_readout
+                        def readout = dwi_json_list[idx]?.TotalReadoutTime ?: dwi_json_list[idx]?.EstimatedTotalReadoutTime ?: params.readout
                         def axisMap = [j: "y"]
                         def pe = axisMap[dwi_json_list[idx]?.PhaseEncodingDirection]
 

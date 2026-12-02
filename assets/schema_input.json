@@ -23,7 +23,7 @@
                 "default": ""
             },
             "run": {
-                "type": "string",
+                "type": ["string", "integer"],
                 "pattern": "^\\S+$",
                 "errorMessage": "Subject run identifier",
                 "meta": ["run"],

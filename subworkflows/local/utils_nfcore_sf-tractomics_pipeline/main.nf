@@ -501,7 +501,7 @@ workflow PIPELINE_INITIALISATION {
                         // (ext.prefix, output paths, covariate merge) reads meta.session, as the
                         // BIDS branch sets it. Without this, sessions of one subject collide.
                         def ses_meta = meta.findAll { k, _v -> k != "ses" } +
-                            [session: meta.ses ?: "", run: meta.run ?: ""]
+                            [session: meta.ses ?: "", run: meta.run != null ? meta.run.toString() : ""]
                         return [
                             ses_meta,
                             t1,

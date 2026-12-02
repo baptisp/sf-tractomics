@@ -29,20 +29,16 @@ nextflow_pipeline {
             params {
                 def d = "${projectDir}/tests/volumes_integrity"
                 def samples = [["INTA", "01", 0], ["INTA", "02", 0], ["INTB", "01", 1], ["INTB", "01", 2], ["INTC", "", 0]]
-                def config = samples.collect { sub, ses, run -> [
-                    subject: sub, session: ses, run: run,
-                    t1: "${d}/t1_${sub}_${ses ?: 'nos'}_r${run}.nii.gz", dwi: "${d}/dummy.nii.gz", bval: "${d}/dummy.bval", bvec: "${d}/dummy.bvec",
-                    aparc_aseg: "${d}/${sub}_${ses ?: 'nos'}_r${run}_aparc.nii.gz",
-                    TotalReadoutTime: 0.062, DWIPhaseEncodingDir: "y", rev_DWIPhaseEncodingDir: "",
-                    rev_dwi: "", rev_bval: "", rev_bvec: "", topup: "", rev_topup: "", wmparc: ""
-                ] }
-                def cfg = new File("${outputDir}/bids_struct.json")
-                cfg.parentFile.mkdirs()
-                cfg.text = groovy.json.JsonOutput.toJson(config)
+                // One samplesheet row per sample; run 0 = no run entity
+                def sheet = new File("${outputDir}/samplesheet.csv")
+                sheet.parentFile.mkdirs()
+                sheet.text = (["subject,ses,run,dwi,bval,bvec,t1,aparc_aseg"] + samples.collect { sub, ses, run ->
+                    ["sub-${sub}", ses ? "ses-${ses}" : "", run ?: "", "${d}/dummy.nii.gz", "${d}/dummy.bval", "${d}/dummy.bvec",
+                     "${d}/t1_${sub}_${ses ?: 'nos'}_r${run}.nii.gz", "${d}/${sub}_${ses ?: 'nos'}_r${run}_aparc.nii.gz"].join(",")
+                }).join("\n") + "\n"
 
                 outdir                     = "$outputDir/out"
-                input                      = null   // the test profile sets one; bids_config replaces it
-                bids_config                = cfg.absolutePath
+                input                      = sheet.absolutePath
                 participants_tsv           = "${d}/participants.tsv"
                 run_gm_volumes             = true
                 run_csf_volumes            = true
@@ -124,20 +120,15 @@ nextflow_pipeline {
             params {
                 def d = "${projectDir}/tests/volumes_integrity"
                 def samples = [["INTA", "01", 0], ["INTC", "", 0]]
-                def config = samples.collect { sub, ses, run -> [
-                    subject: sub, session: ses, run: run,
-                    t1: "${d}/t1_${sub}_${ses ?: 'nos'}_r${run}.nii.gz", dwi: "${d}/dummy.nii.gz", bval: "${d}/dummy.bval", bvec: "${d}/dummy.bvec",
-                    // sub-INTC has no segmentation
-                    aparc_aseg: sub == "INTC" ? "" : "${d}/${sub}_${ses ?: 'nos'}_r${run}_aparc.nii.gz",
-                    TotalReadoutTime: 0.062, DWIPhaseEncodingDir: "y", rev_DWIPhaseEncodingDir: "",
-                    rev_dwi: "", rev_bval: "", rev_bvec: "", topup: "", rev_topup: "", wmparc: ""
-                ] }
-                def cfg = new File("${outputDir}/bids_struct.json")
-                cfg.parentFile.mkdirs()
-                cfg.text = groovy.json.JsonOutput.toJson(config)
+                // One samplesheet row per sample; sub-INTC has no segmentation
+                def sheet = new File("${outputDir}/samplesheet.csv")
+                sheet.parentFile.mkdirs()
+                sheet.text = (["subject,ses,run,dwi,bval,bvec,t1,aparc_aseg"] + samples.collect { sub, ses, run ->
+                    ["sub-${sub}", ses ? "ses-${ses}" : "", run ?: "", "${d}/dummy.nii.gz", "${d}/dummy.bval", "${d}/dummy.bvec",
+                     "${d}/t1_${sub}_${ses ?: 'nos'}_r${run}.nii.gz", sub == "INTC" ? "" : "${d}/${sub}_${ses ?: 'nos'}_r${run}_aparc.nii.gz"].join(",")
+                }).join("\n") + "\n"
                 outdir          = "$outputDir/out"
-                input           = null
-                bids_config     = cfg.absolutePath
+                input           = sheet.absolutePath
                 run_gm_volumes  = true
                 volume_source   = "freesurfer"
             }
@@ -158,19 +149,15 @@ nextflow_pipeline {
             params {
                 def d = "${projectDir}/tests/volumes_integrity"
                 def samples = [["INTA", "01", 0], ["INTC", "", 0]]
-                def config = samples.collect { sub, ses, run -> [
-                    subject: sub, session: ses, run: run,
-                    t1: "${d}/t1_${sub}_${ses ?: 'nos'}_r${run}.nii.gz", dwi: "${d}/dummy.nii.gz", bval: "${d}/dummy.bval", bvec: "${d}/dummy.bvec",
-                    aparc_aseg: sub == "INTC" ? "" : "${d}/${sub}_${ses ?: 'nos'}_r${run}_aparc.nii.gz",
-                    TotalReadoutTime: 0.062, DWIPhaseEncodingDir: "y", rev_DWIPhaseEncodingDir: "",
-                    rev_dwi: "", rev_bval: "", rev_bvec: "", topup: "", rev_topup: "", wmparc: ""
-                ] }
-                def cfg = new File("${outputDir}/bids_struct.json")
-                cfg.parentFile.mkdirs()
-                cfg.text = groovy.json.JsonOutput.toJson(config)
+                // One samplesheet row per sample; sub-INTC has no segmentation
+                def sheet = new File("${outputDir}/samplesheet.csv")
+                sheet.parentFile.mkdirs()
+                sheet.text = (["subject,ses,run,dwi,bval,bvec,t1,aparc_aseg"] + samples.collect { sub, ses, run ->
+                    ["sub-${sub}", ses ? "ses-${ses}" : "", run ?: "", "${d}/dummy.nii.gz", "${d}/dummy.bval", "${d}/dummy.bvec",
+                     "${d}/t1_${sub}_${ses ?: 'nos'}_r${run}.nii.gz", sub == "INTC" ? "" : "${d}/${sub}_${ses ?: 'nos'}_r${run}_aparc.nii.gz"].join(",")
+                }).join("\n") + "\n"
                 outdir                = "$outputDir/out"
-                input                 = null
-                bids_config           = cfg.absolutePath
+                input                 = sheet.absolutePath
                 run_gm_volumes        = true
                 volume_source         = "freesurfer"
                 allow_missing_volumes = true

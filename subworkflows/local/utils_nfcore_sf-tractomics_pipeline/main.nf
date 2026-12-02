@@ -497,8 +497,13 @@ workflow PIPELINE_INITIALISATION {
                 .fromList(samplesheetToList(input, "${projectDir}/assets/schema_input.json"))
                 .map{
                     meta, dwi, bval, bvec, sbref, rev_dwi, rev_bval, rev_bvec, rev_sbref, t1, wmparc, aparc_aseg, lesion ->
+                        // The schema stores the ses column as meta.ses; everything downstream
+                        // (ext.prefix, output paths, covariate merge) reads meta.session, as the
+                        // BIDS branch sets it. Without this, sessions of one subject collide.
+                        def ses_meta = meta.findAll { k, _v -> k != "ses" } +
+                            [session: meta.ses ?: "", run: meta.run ?: ""]
                         return [
-                            meta,
+                            ses_meta,
                             t1,
                             wmparc ?: [],
                             aparc_aseg ?: [],

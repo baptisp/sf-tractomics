@@ -333,7 +333,7 @@ workflow PIPELINE_INITIALISATION {
                         files << [
                             [id: id,
                             session: ses ?: "",
-                            run: run_id,
+                            run: metaRun(run_id),
                             readout: readout,
                             pe: pe_check.pe,
                             age: item.meta.age,
@@ -436,7 +436,7 @@ workflow PIPELINE_INITIALISATION {
                         files << [
                             [id: id,
                             session: ses ?: "",
-                            run: run_id,
+                            run: metaRun(run_id),
                             readout: readout,
                             pe: pe,
                             age: item.meta.age,
@@ -501,7 +501,7 @@ workflow PIPELINE_INITIALISATION {
                         // (ext.prefix, output paths, covariate merge) reads meta.session, as the
                         // BIDS branch sets it. Without this, sessions of one subject collide.
                         def ses_meta = meta.findAll { k, _v -> k != "ses" } +
-                            [session: meta.ses ?: "", run: meta.run != null ? meta.run.toString() : ""]
+                            [session: meta.ses ?: "", run: metaRun(meta.run)]
                         return [
                             ses_meta,
                             t1,
@@ -552,6 +552,17 @@ workflow PIPELINE_INITIALISATION {
 // changes the key for any run explicitly numbered 2 or higher, so distinct
 // runs (with or without an explicit run entity, or a mix of both within the
 // same session) are never collapsed into one another.
+// meta.run as the rest of the pipeline expects it: "run-<n>" (leading zeros dropped, as in
+// canonicalTsvRun), or "" when the sample has no run entity. Prefixes then read
+// sub-01_ses-01_run-2, as before nf-bids replaced io_readbids.
+def metaRun(r) {
+    if (r == null) return ""
+    def bare = r.toString().replaceFirst(/^run-/, "").trim()
+    if (!bare) return ""
+    try { return "run-${bare.toInteger()}" }
+    catch (e) { return "run-${bare}" }
+}
+
 def canonicalTsvRun(r) {
     if (!r) return "run-1"
     // Strip "run-" prefix if the TSV value already includes it, then normalize
